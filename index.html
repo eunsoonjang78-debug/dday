@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1E2A4A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="D-day 플래너">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>내신 D-day 플래너</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-column phone app, sticky D-day header, fixed bottom tab bar. Ink navy + highlighter yellow, like a marked-up study notebook. */
+:root{
+  --bg:#F3F5F9; --card:#FFFFFF; --ink:#1E2A4A; --muted:#66708A; --line:#DDE2EC;
+  --accent:#FFD84D; --accent-ink:#1E2A4A; --brand:#2F4A8A;
+  --good:#1F8A5B; --warn:#C7702A; --bad:#C2413B;
+  --font-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --font-num:"IBM Plex Mono",ui-monospace,monospace;
+  --r:14px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11151F; --card:#1A2030; --ink:#E7EBF5; --muted:#98A2BA; --line:#2B3347;
+  --accent:#F2C94C; --accent-ink:#11151F; --brand:#8FA8E8; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#11151F; --card:#1A2030; --ink:#E7EBF5; --muted:#98A2BA; --line:#2B3347;
+  --accent:#F2C94C; --accent-ink:#11151F; --brand:#8FA8E8; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;min-height:100%;padding:0 16px 96px}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.dday{font-family:var(--font-num);font-weight:600;font-size:22px;background:var(--accent);color:var(--accent-ink);padding:2px 10px;border-radius:8px;white-space:nowrap}
+.top .t{flex:1;min-width:0}
+.top .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .t small{color:var(--muted);font-size:12px}
+.sync{font-size:11px;color:var(--muted);text-align:right;white-space:nowrap}
+h2{font-size:18px;margin:22px 0 10px;text-wrap:balance}
+h3{font-size:15px;margin:0 0 8px}
+.muted{color:var(--muted)}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:600}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.hl{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
+.btn.block{width:100%}
+.icon{border:none;background:transparent;width:36px;height:36px;border-radius:10px;display:inline-grid;place-items:center;font-size:16px;color:var(--muted)}
+.icon:hover{background:var(--bg)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.banner{background:color-mix(in srgb,var(--accent) 30%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 70%,var(--line));border-radius:var(--r);padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner.warn{background:color-mix(in srgb,var(--warn) 14%,var(--card));border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+/* progress */
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar > i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .3s}
+/* tasks */
+.task{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px 10px 0;overflow:hidden}
+.task .stripe{width:5px;align-self:stretch;flex:none}
+.task .ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);background:var(--card);flex:none;display:grid;place-items:center;font-size:14px;font-weight:700;color:#fff}
+.task.done .ck{background:var(--good);border-color:var(--good)}
+.task .body{flex:1;min-width:0}
+.task .ttl{font-weight:600;overflow-wrap:anywhere}
+.task.done .ttl{text-decoration:line-through;color:var(--muted)}
+.task .meta{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.task.running{border-color:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 25%,transparent)}
+/* plan */
+.phases{display:flex;height:22px;border-radius:6px;overflow:hidden;font-size:11px;font-weight:600}
+.phases span{display:grid;place-items:center;color:#fff;white-space:nowrap;overflow:hidden;min-width:0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.day.today{border-color:var(--brand);box-shadow:inset 4px 0 0 var(--brand)}
+.day.exam{background:color-mix(in srgb,var(--accent) 25%,var(--card))}
+.day .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.day .hd button{border:none;background:none;padding:0;font-weight:700}
+.mini{display:flex;align-items:center;gap:6px;font-size:13px;padding:3px 0;border:none;background:none;width:100%;text-align:left}
+.mini.done span.t{text-decoration:line-through;color:var(--muted)}
+.mini .t{flex:1;min-width:0;overflow-wrap:anywhere}
+/* timer */
+.clock{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.02em}
+.big{font-size:52px;line-height:1.1}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:none;background:none;padding:6px 12px;border-radius:8px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.subj{display:flex;align-items:center;gap:10px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.subj .name{flex:1;font-weight:600}
+.play{width:44px;height:44px;border-radius:50%;border:none;display:grid;place-items:center;font-size:16px;color:#fff}
+.hero{text-align:center;padding:22px 14px}
+/* forms */
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:500}
+input[type=text],input[type=date],input[type=number],select,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;color:var(--ink);font-size:15px}
+textarea{min-height:96px;resize:vertical;line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.caps{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.caps label{font-size:12px;text-align:center;color:var(--muted)}
+.caps input{text-align:center;padding:8px 2px}
+/* stats */
+.bars{display:flex;align-items:flex-end;gap:8px;height:140px;padding-top:8px;border-bottom:1px solid var(--line)}
+.bars .b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bars .b i{display:block;width:100%;max-width:34px;background:var(--brand);border-radius:6px 6px 0 0;min-height:2px}
+.bars .b.today i{background:var(--accent)}
+.bars .b small{font-size:11px;color:var(--muted)}
+.blabels{display:flex;gap:8px;font-size:12px;color:var(--muted)}
+.blabels span{flex:1;text-align:center}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.tile b{display:block;font-family:var(--font-num);font-size:20px}
+.tile small{color:var(--muted);font-size:12px}
+/* nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600}
+nav.tabs a svg{width:22px;height:22px}
+nav.tabs a.on{color:var(--ink)}
+nav.tabs a.on svg{color:var(--brand)}
+nav.tabs a .run{width:6px;height:6px;border-radius:50%;background:var(--bad);display:none}
+nav.tabs a.live .run{display:block}
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(10,14,25,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90%;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="dday num" id="hdDday">D-?</div>
+    <div class="t"><b id="hdName">시험을 등록하세요</b><small id="hdSub"></small></div>
+    <div class="sync" id="sync">이 폰에 저장</div>
+  </header>
+  <main id="view"></main>
+</div>
+<nav class="tabs"><div class="in">
+  <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>오늘</a>
+  <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>계획</a>
+  <a href="#timer" data-v="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span class="row" style="gap:3px">타이머<span class="run"></span></span></a>
+  <a href="#stats" data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>기록</a>
+  <a href="#setup" data-v="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>시험 설정</a>
+</div></nav>
+
+<script>
+"use strict";
+/* ---------- date utils ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const fmt=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const today=()=>fmt(new Date());
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return fmt(d)};
+const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const WD=["일","월","화","수","목","금","토"];
+const md=s=>{const d=parse(s);return (d.getMonth()+1)+"/"+d.getDate()+"("+WD[d.getDay()]+")"};
+const hm=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?(h+"시간"+(r?" "+r+"분":"")):r+"분"};
+const hms=s=>{s=Math.max(0,Math.floor(s));return pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60)};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const weekStart=s=>{const d=parse(s);const k=(d.getDay()+6)%7;return addD(s,-k)}; // Monday
+
+/* ---------- state ---------- */
+const PH=["개념 학습","문제 풀이","기출·오답","최종 점검"];
+const PHC=["#4C6FBF","#2E9A7A","#D08A2E","#C2413B"];
+const COLORS=["#E4572E","#2F7DD1","#2E9A5B","#8E5BD6","#D19A1E","#D6457F","#1E9AA6","#6B7A8F"];
+const LS="ddayPlanner.v1";
+let S=null, viewDate=today(), weekOf=weekStart(today());
+
+function blank(){return{v:2,exam:{name:"",date:"",start:""},caps:[300,180,180,180,180,180,300],subjects:[],tasks:[],logs:{},timer:null,updatedAt:0,sample:false}}
+/* Example data: 2026학년도 2학기 2차 정기시험 (중2) from the school notice. */
+function sample(){
+  const st=blank(),t=today();st.sample=true;
+  const ex="2026-12-07";
+  st.exam={name:"2학기 2차 정기시험",date:ex,start:addD(ex,-28)<t?t:addD(ex,-28)};
+  const mk=(name,date,pages,diffv,units)=>({id:uid(),name,color:COLORS[st.subjects.length%COLORS.length],examDate:date,pages,diff:diffv,conf:2,units});
+  st.subjects=[
+    mk("국어","2026-12-07",40,3,"3.(1) 피동 표현과 인용 표현\n3.(2) 갈등을 조정하는 대화 (창작시, 소음 공해, 일용할 양식)\n4.(1) 점검하고 조정하며 읽기 (추상화는 낙서가 아니야 외 2편)\n학습지"),
+    mk("과학","2026-12-07",84,2,"VI. 동물과 에너지\nVII. 전기와 자기\nVIII. 별과 우주\n관련 학습지"),
+    mk("생활중국어","2026-12-07",30,2,"4. Xiànzài jǐ diǎn?\n5. Nǐ xǐhuan zuò shénme?\n6. Nǐ qù nǎr?\n7. Nǐ chī fàn le ma?\n학습지 (p.62, 74, 84, 88 제외)"),
+    mk("수학","2026-12-08",65,3,"7. 도형의 닮음과 피타고라스 정리\n8. 경우의 수와 확률\n학습지"),
+    mk("도덕","2026-12-08",72,2,"III-1. 정의로운 사회는 어떻게 실현될까?\nIII-2. 국가와 시민의 바람직한 관계\nIII-4. 과학기술 시대의 윤리적 쟁점\nIV-1. 인간과 자연의 바람직한 관계\nIV-2. 환경 위기에 어떻게 대처해야 할까?"),
+    mk("기술·가정","2026-12-08",76,2,"VI. 구조물과 건설\nVII. 정보 통신과 인공 지능\nVIII. 로봇과 제어\n학습지"),
+    mk("영어","2026-12-09",36,3,"Lesson 7. Let's Enjoy Festivals\nLesson 8. Time Travel\n학습지"),
+    mk("역사","2026-12-09",51,2,"III-2. 크리스트교와 이슬람교의 확산\nIII-3. 서아시아와 유럽의 교류와 갈등\nIV-3. 서아시아와 유럽 사회의 변화\nV-1. 유럽과 아메리카의 국민 국가 체제\nV-2. 유럽의 산업화와 제국주의\n학습지")
+  ];
+  st.subjects.forEach((s,i)=>s.color=COLORS[i%COLORS.length]);
+  // 기출문제 공개: 11/23~12/4 평일 점심, 기술가정실. First weekday from the plan start.
+  for(let d=st.exam.start;d<="2026-12-04";d=addD(d,1)){const w=parse(d).getDay();if(d>="2026-11-23"&&w>0&&w<6){st.tasks.push({id:uid(),date:d,sid:"etc",phase:null,title:"작년 기출문제 확인 (기술가정실, 점심 12:35~13:35)",min:30,done:false,custom:true,actual:0});break}}
+  generate(st,st.exam.start);
+  return st;
+}
+function load(){try{const j=localStorage.getItem(LS);if(j){const o=JSON.parse(j);if(o&&o.v===2)return o}}catch(e){}return null}
+
+/* ---------- planning engine ---------- */
+const units=s=>(s.units||"").split("\n").map(x=>x.trim()).filter(Boolean);
+const subjExam=(st,s)=>s.examDate||st.exam.date;
+const subj=id=>S.subjects.find(s=>s.id===id);
+const cap=(st,d)=>Number(st.caps[parse(d).getDay()])||0;
+/* Spec 4-3: weight = √pages × difficulty × confidence */
+const DIFF={1:1.0,2:1.5,3:2.5},CONF={1:1.4,2:1.0,3:0.75};
+function weight(s){const p=Number(s.pages)>0?Number(s.pages):units(s).length*10;return Math.sqrt(p)*(DIFF[s.diff]||1.5)*(CONF[s.conf]||1)}
+const MAX_SUBJ=4;
+/* Spec 4-2: 35/35/20/10 (short plans under 10 days: 35/30/20/15). The day before an exam is always 최종 점검. */
+function phaseOf(st,s,d){
+  const ex=subjExam(st,s),total=Math.max(1,diff(st.exam.start,ex)),i=diff(st.exam.start,d);
+  if(diff(d,ex)<=1)return 3;
+  const f=i/total,b=total<10?[.35,.65,.85]:[.35,.70,.90];
+  return f<b[0]?0:f<b[1]?1:f<b[2]?2:3;
+}
+/* Rebuild the auto plan from `from` onward. Keeps finished tasks, tasks the student added or edited, and anything before `from`. */
+function generate(st,from){
+  st.tasks=st.tasks.filter(t=>t.done||t.custom||t.date<from);
+  const byKey={};st.tasks.forEach(t=>{(t.keys||(t.key?[t.key]:[])).forEach(k=>(byKey[k]=byKey[k]||[]).push(t))});
+  const doneKeys=new Set(Object.keys(byKey).filter(k=>byKey[k].every(t=>t.done)));
+  const subs=st.subjects.filter(s=>units(s).length&&subjExam(st,s));
+  if(!subs.length||!st.exam.start)return 0;
+  const end=subs.map(s=>subjExam(st,s)).sort().pop();
+  const alloc={},ideal={},got={};
+  for(let d=from<st.exam.start?st.exam.start:from;d<end;d=addD(d,1)){
+    const c=cap(st,d)-st.tasks.filter(t=>t.date===d&&!t.done).reduce((a,t)=>a+t.min,0);
+    if(c<15)continue;
+    const act=subs.filter(s=>d<subjExam(st,s));if(!act.length)continue;
+    /* Every subject still due earns its fair share of today (weight, ×2.2 within 3 days of its exam). */
+    const wAll=act.map(s=>weight(s)*(diff(d,subjExam(st,s))<=3?2.2:1)),WA=wAll.reduce((a,b)=>a+b,0);
+    act.forEach((s,i)=>ideal[s.id]=(ideal[s.id]||0)+c*wAll[i]/WA);
+    /* Spec 4-3: at most 4 subjects a day. Tomorrow's exams first, then the subjects furthest behind
+       their share, then the nearer exam. The chosen ones split today by how far behind they are. */
+    const behind=s=>(ideal[s.id]||0)-(got[s.id]||0);
+    act.sort((a,b)=>{const ta=diff(d,subjExam(st,a))===1,tb=diff(d,subjExam(st,b))===1;if(ta!==tb)return tb-ta;const g=behind(b)-behind(a);if(Math.abs(g)>1)return g;const ea=subjExam(st,a),eb=subjExam(st,b);return ea<eb?-1:ea>eb?1:0});
+    const pick=act.slice(0,MAX_SUBJ);
+    const owe=pick.map(s=>Math.max(15,(ideal[s.id]||0)-(got[s.id]||0))),OW=owe.reduce((a,b)=>a+b,0);
+    pick.forEach((s,i)=>{const m=c*owe[i]/OW;got[s.id]=(got[s.id]||0)+m;(alloc[s.id]=alloc[s.id]||[[],[],[],[]])[phaseOf(st,s,d)].push({d,m})});
+  }
+  const pieces=[];
+  const emit=(s,d,p,m,u,key)=>pieces.push({s,d,p,m,u,key});
+  subs.forEach(s=>{
+    const A=alloc[s.id];if(!A)return;const us=units(s);
+    [0,1].forEach(p=>{
+      const slots=A[p];if(!slots.length)return;
+      const todo=us.map((u,i)=>({u,key:s.id+"|"+p+"|"+i})).filter(x=>!doneKeys.has(x.key));
+      if(!todo.length){slots.forEach(x=>emit(s,x.d,2,x.m,null,null));return}
+      const per=slots.reduce((a,x)=>a+x.m,0)/todo.length;let ui=0,need=per;
+      slots.forEach(x=>{let av=x.m;while(av>0.5&&ui<todo.length){const tk=Math.min(av,need);emit(s,x.d,p,tk,todo[ui].u,todo[ui].key);av-=tk;need-=tk;if(need<=0.5){ui++;need=per}}});
+    });
+    [2,3].forEach(p=>A[p].forEach(x=>emit(s,x.d,p,x.m,null,null)));
+  });
+  const merged={};
+  pieces.forEach(x=>{const k=x.d+"#"+x.s.id+"#"+x.p+"#"+(x.key||"");(merged[k]=merged[k]||{...x,m:0}).m+=x.m});
+  /* Same subject, same day, same phase: when the pieces would be under 20 minutes each, make one task. */
+  const groups={};Object.values(merged).forEach(x=>{const g=x.d+"#"+x.s.id+"#"+x.p;(groups[g]=groups[g]||[]).push(x)});
+  const list=[];
+  Object.values(groups).forEach(g=>{
+    if(g.length>1&&g[0].p<2&&g.some(x=>x.m<20))list.push({d:g[0].d,s:g[0].s,p:g[0].p,m:g.reduce((a,x)=>a+x.m,0),u:g.map(x=>x.u.split(" (")[0]).join(", "),keys:g.map(x=>x.key),combined:true});
+    else g.forEach(x=>list.push(x));
+  });
+  list.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.p-b.p);
+  const parts={};list.forEach(x=>{if(x.key)parts[x.key]=(parts[x.key]||0)+1});
+  const seen={};let n=0;
+  list.forEach(x=>{
+    const min=Math.max(10,Math.round(x.m/5)*5);
+    let title;
+    if(x.combined)title=(x.p===0?"개념: ":"문제풀이: ")+x.u;
+    else if(x.p===0)title=x.u;
+    else if(x.p===1)title=x.u+" 문제풀이";
+    else if(x.p===2)title="기출·예상문제 + 오답 정리";
+    else title="최종 점검: 핵심 암기 · 오답 재확인";
+    if(x.key&&parts[x.key]>1){seen[x.key]=(seen[x.key]||0)+1;title+=" ("+seen[x.key]+"/"+parts[x.key]+")"}
+    const t={id:uid(),date:x.d,sid:x.s.id,phase:x.p,title,min,done:false,actual:0};
+    if(x.keys)t.keys=x.keys;else t.key=x.key;
+    st.tasks.push(t);n++;
+  });
+  return n;
+}
+/* Move unfinished past tasks into the next days that still have room before that subject's exam. */
+function reflow(){
+  const t0=today();let n=0,lost=0;
+  const load=d=>S.tasks.filter(t=>t.date===d&&!t.done).reduce((a,t)=>a+t.min,0);
+  S.tasks.filter(t=>t.date<t0&&!t.done).sort((a,b)=>a.date<b.date?-1:1).forEach(t=>{
+    const s=subj(t.sid),ex=s?subjExam(S,s):S.exam.date;
+    if(!ex||ex<=t0){t.date=t0;lost++;return}
+    let d=t0,ok=false;
+    while(d<ex){if(load(d)+t.min<=cap(S,d)*1.1){ok=true;break}d=addD(d,1)}
+    t.date=ok?d:t0;t.moved=true;n++;
+  });
+  return n+lost;
+}
+
+/* ---------- persistence: this device + your Claude account ---------- */
+let ref=null,saveTimer=null,writing=false,dirty=false;
+function setSync(t){document.getElementById("sync").textContent=t}
+function save(){
+  S.updatedAt=Date.now();S.sample=false;
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(!ref)return;
+  dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(flush,1200);
+}
+async function flush(){
+  if(!ref||writing||!dirty)return;writing=true;dirty=false;setSync("저장 중…");
+  try{await ref.set({json:JSON.stringify(S),updatedAt:S.updatedAt});setSync("폰끼리 연동됨")}
+  catch(e){setSync(e&&e.code==="quota_exceeded"?"저장 공간 부족":"이 기기에만 저장");if(e&&e.code==="unavailable")dirty=true}
+  writing=false;if(dirty)saveTimer=setTimeout(flush,1500);
+}
+/* Phone-to-phone sync (Firebase + 연동 코드) is added in step 2. Until then data stays on this phone. */
+async function connectSync(){
+  if("serviceWorker" in navigator&&location.protocol==="https:"){try{await navigator.serviceWorker.register("sw.js")}catch(e){}}
+}
+/* Don't redraw under the student's fingers while they type in a form or a dialog is open. */
+function editing(){const a=document.activeElement;return !!document.querySelector(".scrim")||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+
+/* ---------- small UI helpers ---------- */
+function toast(t){const el=document.createElement("div");el.className="toast";el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2200)}
+function modal(html,mount){
+  const sc=document.createElement("div");sc.className="scrim";sc.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+"</div>";
+  const close=()=>sc.remove();sc.addEventListener("click",e=>{if(e.target===sc)close()});
+  document.body.appendChild(sc);mount&&mount(sc.querySelector(".sheet"),close);return close;
+}
+function ask(msg,okLabel,cb,danger){
+  modal('<p style="margin:4px 0 16px">'+msg+'</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>취소</button><button class="btn '+(danger?"danger":"primary")+'" data-ok>'+okLabel+"</button></div>",(el,close)=>{
+    el.querySelector("[data-x]").onclick=close;el.querySelector("[data-ok]").onclick=()=>{close();cb()};});
+}
+const subjColor=id=>(subj(id)||{}).color||"#6B7A8F";
+const subjName=id=>id==="etc"?"자습·기타":(subj(id)||{}).name||"삭제된 과목";
+function logSec(d,sid){const L=S.logs[d]||{};return sid?(L[sid]||0):Object.values(L).reduce((a,b)=>a+b,0)}
+function liveSec(sid){const T=S.timer;if(!T)return 0;if(sid&&T.sid!==sid)return 0;return (Date.now()-T.start)/1000}
+
+/* ---------- header ---------- */
+function renderHeader(){
+  const e=S.exam,dd=document.getElementById("hdDday");
+  if(!e.date){dd.textContent="D-?";document.getElementById("hdName").textContent="시험을 등록하세요";document.getElementById("hdSub").textContent="시험 설정 탭에서 시작";return}
+  const n=diff(today(),e.date);dd.textContent=n>0?"D-"+n:n===0?"D-DAY":"D+"+(-n);
+  document.getElementById("hdName").textContent=e.name||"내 시험";
+  document.getElementById("hdSub").textContent="시험 "+md(e.date)+" · 계획 시작 "+(e.start?md(e.start):"-");
+}
+
+/* ---------- 오늘 ---------- */
+function taskRow(t){
+  return '<div class="task'+(t.done?" done":"")+'" data-id="'+t.id+'">'+
+  '<span class="stripe" style="background:'+subjColor(t.sid)+'"></span>'+
+  '<button class="ck" data-act="ck" aria-label="완료 표시">'+(t.done?"✓":"")+"</button>"+
+  '<div class="body"><div class="ttl">'+esc(t.title)+'</div><div class="meta"><span>'+esc(subjName(t.sid))+"</span>"+
+  (t.phase!=null?'<span style="color:'+PHC[t.phase]+'">● '+PH[t.phase]+"</span>":'<span>직접 추가</span>')+
+  '<span class="num">'+hm(t.min)+"</span>"+(t.custom&&t.phase!=null?"<span>직접 관리</span>":"")+(t.moved?"<span>재배치됨</span>":"")+"</div></div>"+
+  '<button class="icon" data-act="edit" aria-label="수정">✎</button></div>';
+}
+function renderToday(v){
+  const d=viewDate,t0=today();
+  const ts=S.tasks.filter(t=>t.date===d).sort((a,b)=>(a.done-b.done)||(a.phase??9)-(b.phase??9));
+  const tot=ts.reduce((a,t)=>a+t.min,0),dn=ts.filter(t=>t.done).reduce((a,t)=>a+t.min,0);
+  const pct=tot?Math.round(dn/tot*100):0;
+  const od=S.tasks.filter(t=>t.date<t0&&!t.done).length;
+  const studied=(logSec(d)+(d===t0?liveSec():0))/60;
+  let h="";
+  if(S.sample)h+='<div class="banner" style="margin-top:14px"><span><b>예시 데이터</b>: 2학기 2차 정기시험(12/7~9) 가정통신문으로 만든 계획이에요. 그대로 써도 되고, 시험 설정에서 바꿀 수 있어요.</span><a class="btn sm hl" href="#setup" style="text-decoration:none">시험 설정 보기</a></div>';
+  if(od&&d===t0)h+='<div class="banner warn" style="margin-top:10px"><span>밀린 할 일 <b>'+od+'개</b>가 있어요.</span><button class="btn sm" id="reflow">남은 날짜에 재배치</button></div>';
+  h+='<div class="row between" style="margin-top:16px"><button class="icon" id="prev" aria-label="전날">◀</button><div style="text-align:center"><b style="font-size:17px">'+md(d)+(d===t0?" · 오늘":"")+'</b><div class="muted" style="font-size:12px">'+(S.exam.date?(diff(d,S.exam.date)>0?"시험까지 "+diff(d,S.exam.date)+"일":"시험 기간"):"")+'</div></div><button class="icon" id="next" aria-label="다음날">▶</button></div>';
+  h+='<div class="card" style="margin-top:10px"><div class="row between"><span><b class="num" style="font-size:22px">'+pct+'%</b> <span class="muted">완료</span></span><span class="muted num" style="font-size:13px">'+hm(dn)+" / 계획 "+hm(tot)+'</span></div><div class="bar" style="margin-top:8px"><i style="width:'+pct+'%"></i></div><div class="muted" style="font-size:13px;margin-top:8px">타이머로 공부한 시간 <b class="num" style="color:var(--ink)">'+hm(studied)+"</b></div></div>";
+  h+='<h2>할 일</h2><div class="stack" id="list">'+(ts.length?ts.map(taskRow).join(""):'<div class="card muted">이 날은 계획된 할 일이 없어요.</div>')+"</div>";
+  h+='<button class="btn block" id="add" style="margin-top:12px">+ 할 일 직접 추가</button>';
+  v.innerHTML=h;
+  v.querySelector("#prev").onclick=()=>{viewDate=addD(viewDate,-1);render()};
+  v.querySelector("#next").onclick=()=>{viewDate=addD(viewDate,1);render()};
+  v.querySelector("#add").onclick=()=>editTask(null,d);
+  const rf=v.querySelector("#reflow");if(rf)rf.onclick=()=>{const n=reflow();save();render();toast(n+"개를 다시 배치했어요")};
+  bindTasks(v);
+}
+function bindTasks(root){
+  root.querySelectorAll(".task").forEach(el=>{
+    const t=S.tasks.find(x=>x.id===el.dataset.id);
+    el.querySelector('[data-act="ck"]').onclick=()=>{t.done=!t.done;save();render()};
+    el.querySelector('[data-act="edit"]').onclick=()=>editTask(t);
+  });
+}
+function editTask(t,date){
+  const isNew=!t;t=t||{id:uid(),date,sid:(S.subjects[0]||{}).id||"etc",phase:null,title:"",min:30,done:false,custom:true,actual:0};
+  const opts=S.subjects.map(s=>'<option value="'+s.id+'"'+(s.id===t.sid?" selected":"")+">"+esc(s.name)+"</option>").join("")+'<option value="etc"'+(t.sid==="etc"?" selected":"")+">자습·기타</option>";
+  modal('<h3>'+(isNew?"할 일 추가":"할 일 수정")+'</h3><div class="stack"><label class="f" for="et-title">내용<input type="text" id="et-title" value="'+esc(t.title)+'" placeholder="예: 수학 쎈 p.40~52"></label><div class="grid2"><label class="f" for="et-sid">과목<select id="et-sid">'+opts+'</select></label><label class="f" for="et-min">예상 시간(분)<input type="number" id="et-min" min="5" step="5" value="'+t.min+'"></label></div><label class="f" for="et-date">날짜<input type="date" id="et-date" value="'+t.date+'"></label><div class="row between" style="margin-top:6px">'+(isNew?"<span></span>":'<button class="btn danger ghost" id="et-del">삭제</button>')+'<div class="row"><button class="btn ghost" id="et-x">취소</button><button class="btn primary" id="et-ok">저장</button></div></div></div>',(el,close)=>{
+    el.querySelector("#et-x").onclick=close;
+    const del=el.querySelector("#et-del");if(del)del.onclick=()=>{S.tasks=S.tasks.filter(x=>x.id!==t.id);save();close();render()};
+    el.querySelector("#et-ok").onclick=()=>{
+      const title=el.querySelector("#et-title").value.trim();if(!title){el.querySelector("#et-title").focus();return}
+      t.title=title;t.sid=el.querySelector("#et-sid").value;t.min=Math.max(5,Number(el.querySelector("#et-min").value)||30);
+      t.date=el.querySelector("#et-date").value||t.date;t.custom=true;
+      if(isNew)S.tasks.push(t);save();close();render();
+    };
+    if(isNew)setTimeout(()=>el.querySelector("#et-title").focus(),50);
+  });
+}
+
+/* ---------- 계획 ---------- */
+function renderPlan(v){
+  const e=S.exam;let h="";
+  if(!e.date||!S.subjects.length){v.innerHTML='<div class="card" style="margin-top:16px">시험 날짜와 과목을 먼저 등록하세요. <a href="#setup">시험 설정으로 가기</a></div>';return}
+  h+='<h2>큰 계획 <span class="muted" style="font-size:13px;font-weight:500">'+md(e.start)+" → "+md(e.date)+" · "+diff(e.start,e.date)+'일</span></h2><div class="card stack">';
+  h+='<div class="legend">'+PH.map((p,i)=>'<span><i style="background:'+PHC[i]+'"></i>'+p+"</span>").join("")+"</div>";
+  S.subjects.forEach(s=>{
+    const ex=subjExam(S,s),total=Math.max(1,diff(e.start,ex));const cnt=[0,0,0,0];
+    for(let d=e.start;d<ex;d=addD(d,1))cnt[phaseOf(S,s,d)]++;
+    const mine=S.tasks.filter(t=>t.sid===s.id),dn=mine.filter(t=>t.done).length;
+    h+='<div><div class="row between" style="font-size:13px;margin-bottom:4px"><span class="row"><span class="dot" style="background:'+s.color+'"></span><b>'+esc(s.name)+'</b><span class="muted">시험 '+md(ex)+'</span></span><span class="muted num">'+dn+"/"+mine.length+'</span></div><div class="phases">'+cnt.map((c,i)=>c?'<span style="flex:'+c+";background:"+PHC[i]+'" title="'+PH[i]+" "+c+'일">'+c+"일</span>":"").join("")+"</div></div>";
+  });
+  h+='</div><div class="row wrap" style="margin-top:10px"><button class="btn sm" id="pl-reflow">밀린 일 재배치</button><button class="btn sm" id="pl-regen">오늘부터 다시 계산</button></div>';
+  const ws=weekOf,we=addD(ws,6);
+  h+='<div class="row between" style="margin-top:22px"><h2 style="margin:0">주간 계획</h2><div class="row"><button class="icon" id="wp" aria-label="이전 주">◀</button><span class="num" style="font-size:13px">'+md(ws)+"~"+md(we)+'</span><button class="icon" id="wn" aria-label="다음 주">▶</button></div></div><div class="stack" style="margin-top:10px">';
+  for(let i=0;i<7;i++){
+    const d=addD(ws,i),ts=S.tasks.filter(t=>t.date===d),tot=ts.reduce((a,t)=>a+t.min,0),c=cap(S,d);
+    const examHere=S.subjects.filter(s=>subjExam(S,s)===d).map(s=>s.name);
+    h+='<div class="day'+(d===today()?" today":"")+(examHere.length?" exam":"")+'"><div class="hd"><button data-go="'+d+'">'+md(d)+(d===today()?" · 오늘":"")+'</button><span class="muted num" style="font-size:12px;'+(tot>c*1.1?"color:var(--warn)":"")+'">'+hm(tot)+" / "+hm(c)+"</span></div>";
+    if(examHere.length)h+='<div style="font-size:13px;font-weight:700;margin-bottom:4px">📝 시험: '+esc(examHere.join(", "))+"</div>";
+    h+=ts.length?ts.map(t=>'<button class="mini'+(t.done?" done":"")+'" data-tid="'+t.id+'"><span class="dot" style="background:'+subjColor(t.sid)+'"></span><span class="t">'+esc(subjName(t.sid))+" · "+esc(t.title)+'</span><span class="muted num" style="font-size:12px">'+t.min+"분</span></button>").join(""):'<div class="muted" style="font-size:13px">할 일 없음</div>';
+    h+="</div>";
+  }
+  h+="</div>";
+  v.innerHTML=h;
+  v.querySelector("#wp").onclick=()=>{weekOf=addD(weekOf,-7);render()};
+  v.querySelector("#wn").onclick=()=>{weekOf=addD(weekOf,7);render()};
+  v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{viewDate=b.dataset.go;location.hash="today"});
+  v.querySelectorAll("[data-tid]").forEach(b=>b.onclick=()=>editTask(S.tasks.find(t=>t.id===b.dataset.tid)));
+  v.querySelector("#pl-reflow").onclick=()=>{const n=reflow();save();render();toast(n?n+"개를 다시 배치했어요":"밀린 할 일이 없어요")};
+  v.querySelector("#pl-regen").onclick=()=>ask("오늘부터의 자동 계획을 새로 계산할까요?<br><span class='muted' style='font-size:13px'>완료한 일과 직접 추가·수정한 일은 그대로 남아요.</span>","다시 계산",()=>{const n=generate(S,today());save();render();toast(n+"개 할 일을 만들었어요")});
+}
+
+/* ---------- 타이머 (spec 5: one stopwatch per subject, today's total on top) ---------- */
+let wake=null;
+async function keepAwake(on){try{if(on&&navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request("screen")}else if(!on&&wake){await wake.release();wake=null}}catch(e){wake=null}}
+function addLog(d,sid,sec){if(sec<1)return;S.logs[d]=S.logs[d]||{};S.logs[d][sid]=(S.logs[d][sid]||0)+Math.round(sec)}
+function startTimer(sid){if(S.timer)stopTimer(true);S.timer={sid,start:Date.now(),day:today()};keepAwake(true);save()}
+function stopTimer(silent){
+  const T=S.timer;if(!T)return;
+  addLog(T.day||fmt(new Date(T.start)),T.sid,(Date.now()-T.start)/1000); /* counted on the day it started, even past midnight */
+  S.timer=null;keepAwake(false);save();if(!silent)toast(subjName(T.sid)+" "+hm((Date.now()-T.start)/60000)+" 기록했어요");
+}
+function renderTimer(v){
+  const T=S.timer,t0=today();
+  let h='<div class="card hero" style="margin-top:16px"><div class="muted" style="font-size:13px">오늘 총 공부 시간</div><div class="clock big" id="tt">'+hms(logSec(t0)+liveSec())+"</div>";
+  if(T){
+    h+='<div class="row" style="justify-content:center;margin-top:12px"><span class="dot" style="background:'+subjColor(T.sid)+'"></span><b>'+esc(subjName(T.sid))+'</b><span class="chip">공부 중</span></div>'+
+    '<div class="clock" id="rt" style="font-size:30px;margin-top:4px;color:var(--brand)">'+hms((Date.now()-T.start)/1000)+"</div>"+
+    '<button class="btn primary" id="stop" style="margin-top:12px;min-width:160px">■ 정지하고 기록</button>';
+  }else h+='<div class="muted" style="margin-top:10px;font-size:14px">아래에서 과목의 ▶를 눌러 시작하세요</div>';
+  h+='</div><h2>과목별 오늘 기록</h2><div class="stack">';
+  [...S.subjects.map(s=>s.id),"etc"].forEach(id=>{
+    const on=T&&T.sid===id;
+    h+='<div class="subj"><span class="dot" style="background:'+subjColor(id)+'"></span><span class="name">'+esc(subjName(id))+'</span><span class="clock" data-live="'+id+'">'+hms(logSec(t0,id)+liveSec(id))+'</span><button class="play" data-sid="'+id+'" style="background:'+(on?"var(--ink)":subjColor(id))+'" aria-label="'+esc(subjName(id))+(on?" 정지":" 시작")+'">'+(on?"■":"▶")+"</button></div>";
+  });
+  h+='</div><p class="muted" style="font-size:12px;margin-top:14px">한 번에 한 과목만 돌아가요. 다른 과목의 ▶를 누르면 지금 과목을 기록하고 바꿔요. 시작 시각을 저장해 두어서 앱을 닫았다 열어도 이어서 계산해요.</p>';
+  v.innerHTML=h;
+  const st=v.querySelector("#stop");if(st)st.onclick=()=>{stopTimer();render()};
+  v.querySelectorAll("[data-sid]").forEach(b=>b.onclick=()=>{const id=b.dataset.sid;if(S.timer&&S.timer.sid===id)stopTimer();else startTimer(id);render()});
+}
+function liveUpdate(){
+  if(!S)return;
+  const T=S.timer;document.querySelector('nav a[data-v="timer"]').classList.toggle("live",!!T);
+  if(cur!=="timer"||!T)return;
+  const t0=today(),tt=document.getElementById("tt"),rt=document.getElementById("rt");
+  if(tt)tt.textContent=hms(logSec(t0)+liveSec());
+  if(rt)rt.textContent=hms((Date.now()-T.start)/1000);
+  const lv=document.querySelector('[data-live="'+T.sid+'"]');if(lv)lv.textContent=hms(logSec(t0,T.sid)+liveSec(T.sid));
+}
+
+/* ---------- 기록 ---------- */
+function renderStats(v){
+  const t0=today(),days=[...Array(7)].map((_,i)=>addD(t0,i-6));
+  const mins=days.map(d=>(logSec(d)+(d===t0?liveSec():0))/60),mx=Math.max(60,...mins);
+  const weekMin=mins.reduce((a,b)=>a+b,0);
+  const past=S.tasks.filter(t=>t.date<=t0),rate=past.length?Math.round(past.filter(t=>t.done).length/past.length*100):0;
+  let streak=0;for(let d=t0;;d=addD(d,-1)){if(logSec(d)+(d===t0?liveSec():0)>=600)streak++;else if(d!==t0)break;if(streak>400||diff(d,t0)>400)break}
+  let h='<h2>공부 기록</h2><div class="tiles"><div class="tile"><b>'+hm(mins[6])+'</b><small>오늘</small></div><div class="tile"><b>'+hm(weekMin)+'</b><small>최근 7일</small></div><div class="tile"><b>'+rate+'%</b><small>계획 달성률</small></div></div>';
+  h+='<div class="card" style="margin-top:12px"><div class="row between"><h3 style="margin:0">최근 7일</h3><span class="chip">연속 '+streak+'일 · 하루 10분 이상</span></div><div class="bars">'+days.map((d,i)=>'<div class="b'+(d===t0?" today":"")+'"><small class="num">'+(mins[i]>=1?Math.round(mins[i]/6)/10+"h":"")+'</small><i style="height:'+(mins[i]/mx*100)+'%"></i></div>').join("")+'</div><div class="blabels">'+days.map(d=>"<span>"+WD[parse(d).getDay()]+"</span>").join("")+"</div></div>";
+  const per={};days.forEach(d=>Object.entries(S.logs[d]||{}).forEach(([k,s])=>per[k]=(per[k]||0)+s));
+  if(S.timer)per[S.timer.sid]=(per[S.timer.sid]||0)+liveSec();
+  const ent=Object.entries(per).sort((a,b)=>b[1]-a[1]),pm=Math.max(1,...ent.map(e=>e[1]));
+  h+='<div class="card stack" style="margin-top:12px"><h3 style="margin:0">과목별 (최근 7일)</h3>'+(ent.length?ent.map(([k,s])=>'<div><div class="row between" style="font-size:13px"><span class="row"><span class="dot" style="background:'+subjColor(k)+'"></span>'+esc(subjName(k))+'</span><span class="num">'+hm(s/60)+'</span></div><div class="bar" style="height:8px;margin-top:4px"><i style="width:'+(s/pm*100)+"%;background:"+subjColor(k)+'"></i></div></div>').join(""):'<div class="muted" style="font-size:14px">아직 기록이 없어요. 타이머로 공부를 시작해 보세요.</div>')+"</div>";
+  const plannedVsDone=S.subjects.map(s=>{const m=S.tasks.filter(t=>t.sid===s.id);return{s,p:m.reduce((a,t)=>a+t.min,0),d:m.filter(t=>t.done).reduce((a,t)=>a+t.min,0)}});
+  if(plannedVsDone.length)h+='<div class="card stack" style="margin-top:12px"><h3 style="margin:0">과목별 계획 진행</h3>'+plannedVsDone.map(x=>'<div><div class="row between" style="font-size:13px"><span>'+esc(x.s.name)+'</span><span class="num muted">'+hm(x.d)+" / "+hm(x.p)+'</span></div><div class="bar" style="height:8px;margin-top:4px"><i style="width:'+(x.p?x.d/x.p*100:0)+"%;background:"+x.s.color+'"></i></div></div>').join("")+"</div>";
+  v.innerHTML=h;
+}
+
+/* ---------- 시험 설정 ---------- */
+function renderSetup(v){
+  const e=S.exam,rec=e.date?(addD(e.date,-28)<today()?today():addD(e.date,-28)):"";
+  let h='<h2>1. 시험 정보</h2><div class="card stack"><label class="f" for="s-name">시험 이름<input type="text" id="s-name" value="'+esc(e.name)+'" placeholder="예: 2학기 기말고사"></label>'+
+  '<div class="grid2"><label class="f" for="s-date">시험 시작일 (D-day)<input type="date" id="s-date" value="'+e.date+'"></label><label class="f" for="s-start">계획 시작일<input type="date" id="s-start" value="'+e.start+'"></label></div>'+
+  '<div class="muted" style="font-size:12px">'+(rec?"추천 시작일: <b>"+md(rec)+"</b> (시험 4주 전, 이미 지났으면 오늘) <button class='btn sm' id='s-rec'>추천값 쓰기</button>":"시험일을 고르면 4주 전을 계획 시작일로 추천해요.")+"</div></div>";
+  h+='<h2>2. 요일별 공부 가능 시간 <span class="muted" style="font-size:13px;font-weight:500">(시간 단위, 학교·학원 빼고)</span></h2><div class="card"><div class="caps">'+[1,2,3,4,5,6,0].map(i=>'<label for="cap'+i+'">'+WD[i]+'<input type="number" id="cap'+i+'" data-cap="'+i+'" min="0" max="16" step="0.5" value="'+(S.caps[i]/60)+'"></label>').join("")+"</div></div>";
+  h+='<h2>3. 과목과 시험 범위</h2><p class="muted" style="font-size:13px;margin:-4px 0 10px">범위는 한 줄에 하나씩 적어요 (단원, 프린트, 학습지). 시간은 쪽수와 난이도로 나눠요. 쪽수가 4배여도 시간은 2배만 늘고, 어려운 과목은 보통 과목보다 약 1.7배를 받아요.</p><div class="stack" id="subs">';
+  S.subjects.forEach(s=>{
+    h+='<div class="card stack" data-s="'+s.id+'"><div class="row"><input type="color" value="'+s.color+'" data-k="color" aria-label="과목 색" style="width:40px;height:38px;border:none;background:none;padding:0"><input type="text" data-k="name" value="'+esc(s.name)+'" aria-label="과목 이름" placeholder="과목 이름"><button class="icon" data-del aria-label="과목 삭제">✕</button></div>'+
+    '<div class="grid2"><label class="f">이 과목 시험일<input type="date" data-k="examDate" value="'+(s.examDate||"")+'"></label><label class="f">시험 범위 쪽수<input type="number" inputmode="numeric" min="1" data-k="pages" value="'+(s.pages||"")+'" placeholder="예: 65"></label></div>'+
+    '<div class="grid2"><label class="f">난이도<select data-k="diff">'+[[1,"쉬움"],[2,"보통"],[3,"어려움"]].map(([a,b])=>'<option value="'+a+'"'+(Number(s.diff)===a?" selected":"")+">"+b+"</option>").join("")+'</select></label><label class="f">자신감<select data-k="conf">'+[[1,"부족 (시간 더)"],[2,"보통"],[3,"자신 있음 (시간 덜)"]].map(([a,b])=>'<option value="'+a+'"'+(Number(s.conf)===a?" selected":"")+">"+b+"</option>").join("")+"</select></label></div>"+
+    '<label class="f">시험 범위 ('+units(s).length+'줄)<textarea data-k="units" placeholder="1단원 일차함수&#10;쎈 p.40~80&#10;학교 프린트 1~3">'+esc(s.units)+"</textarea></label></div>";
+  });
+  h+='</div><button class="btn block" id="s-add" style="margin-top:10px">+ 과목 추가</button>';
+  h+='<div class="card" style="margin-top:18px;background:color-mix(in srgb,var(--accent) 22%,var(--card))"><b>4. 추천 계획 만들기</b><p class="muted" style="font-size:13px;margin:6px 0 10px">시험일에서 거꾸로 계산해 <b>개념 → 문제풀이 → 기출·오답 → 최종 점검</b> 순서로 매일 할 일을 만들어요. 하루에 최대 4과목, 다음 날 시험인 과목이 먼저예요. 직접 고친 할 일과 완료한 일은 다시 만들어도 그대로 남아요.</p><button class="btn primary block" id="s-gen">추천 계획 만들기</button></div>';
+  h+='<div class="row between" style="margin-top:22px"><span class="muted" style="font-size:13px">처음부터 다시 하고 싶다면</span><button class="btn sm danger" id="s-reset">전체 초기화</button></div>';
+  h+='<p class="muted" style="font-size:12px;margin-top:10px">지금은 기록이 이 폰에만 저장돼요. 안드로이드와 아이폰 연동은 다음 단계(연동 코드)에서 연결해요.</p>';
+  v.innerHTML=h;
+  const ex=()=>{save();renderHeader()};
+  v.querySelector("#s-name").oninput=x=>{e.name=x.target.value;S.sample=false;ex()};
+  v.querySelector("#s-date").onchange=x=>{e.date=x.target.value;if(!e.start&&e.date){e.start=addD(e.date,-28)<today()?today():addD(e.date,-28)}S.sample=false;ex();render()};
+  v.querySelector("#s-start").onchange=x=>{e.start=x.target.value;ex()};
+  const r=v.querySelector("#s-rec");if(r)r.onclick=()=>{e.start=rec;ex();render()};
+  v.querySelectorAll("[data-cap]").forEach(i=>i.onchange=()=>{S.caps[i.dataset.cap]=Math.round(Math.max(0,Number(i.value)||0)*60);save()});
+  v.querySelectorAll("[data-s]").forEach(card=>{
+    const s=subj(card.dataset.s);
+    card.querySelectorAll("[data-k]").forEach(inp=>{inp.addEventListener(inp.tagName==="TEXTAREA"||inp.type==="text"?"input":"change",()=>{s[inp.dataset.k]=inp.value;S.sample=false;save();if(inp.dataset.k==="units")inp.parentElement.firstChild.textContent="시험 범위 ("+units(s).length+"줄)"})});
+    card.querySelector("[data-del]").onclick=()=>ask("'"+esc(s.name||"이 과목")+"'을(를) 지울까요? 이 과목의 할 일도 함께 지워져요.","삭제",()=>{S.subjects=S.subjects.filter(x=>x.id!==s.id);S.tasks=S.tasks.filter(t=>t.sid!==s.id);save();render()},true);
+  });
+  v.querySelector("#s-add").onclick=()=>{S.subjects.push({id:uid(),name:"",color:COLORS[S.subjects.length%COLORS.length],examDate:"",pages:"",diff:2,conf:2,units:""});S.sample=false;save();render();const all=v.querySelectorAll('[data-k="name"]');all[all.length-1].focus()};
+  v.querySelector("#s-gen").onclick=()=>{
+    if(!e.date||!e.start){toast("시험 시작일과 계획 시작일을 정해 주세요");return}
+    if(e.start>e.date){toast("계획 시작일이 시험일보다 늦어요");return}
+    if(!S.subjects.some(s=>units(s).length)){toast("시험 범위를 한 줄 이상 적어 주세요");return}
+    const noPages=S.subjects.find(s=>units(s).length&&!(Number(s.pages)>0));if(noPages){toast((noPages.name||"과목")+"의 시험 범위 쪽수를 적어 주세요");return}
+    const go=()=>{const from=e.start>today()?e.start:today();const n=generate(S,from);S.sample=false;save();viewDate=from;toast(n+"개 할 일을 만들었어요");location.hash="plan";weekOf=weekStart(from);render()};
+    if(S.tasks.some(t=>!t.done&&!t.custom&&t.date>=today()))ask("기존 자동 계획을 새 설정으로 다시 계산할까요?<br><span class='muted' style='font-size:13px'>완료한 일과 직접 추가·수정한 일은 남아요.</span>","다시 계산",go);else go();
+  };
+  v.querySelector("#s-reset").onclick=()=>ask("시험, 과목, 계획, 공부 기록을 모두 지울까요? 되돌릴 수 없어요.","모두 지우기",()=>{S=blank();save();render()},true);
+}
+
+/* ---------- router ---------- */
+let cur="today";
+const VIEWS={today:renderToday,plan:renderPlan,timer:renderTimer,stats:renderStats,setup:renderSetup};
+function render(){
+  const h=(location.hash||"").slice(1);cur=VIEWS[h]?h:(S.exam.date||S.sample?"today":"setup");
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===cur));
+  renderHeader();VIEWS[cur](document.getElementById("view"));
+}
+window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(S.timer)keepAwake(true);render()}});
+S=load()||sample();
+setInterval(liveUpdate,1000);
+render();
+connectSync();
+</script>
+</body>
+</html>
